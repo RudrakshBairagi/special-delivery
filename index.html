@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="A tiny retro racing game built by Rudraksh — deliver the note to the inbox!" />
+  <title>Special Delivery — Rudraksh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    @font-face {
+      font-family: "DxLactos";
+      src: url("assets/DxLactos.otf") format("opentype");
+      font-weight: 400 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --desk: #dfd8c5;
+      --paper: #f4eedb;
+      --paper-dark: #eae2cb;
+      --ink: #141414;
+      --ink-soft: #23211d;
+      --coral: #e64833;
+      --coral-bright: #f26d5b;
+      --blue: #1b56a6;
+      --gold: #f9c826;
+      --pink: #e83e7c;
+      --muted: #6e6656;
+      --target-size: 36px;
+    }
+
+    @media (pointer: coarse) {
+      :root {
+        --target-size: 44px;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background-color: var(--desk);
+      scroll-padding-top: env(safe-area-inset-top, 0px);
+      scroll-padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: max(14px, env(safe-area-inset-top, 0px))
+               max(12px, env(safe-area-inset-right, 0px))
+               max(18px, env(safe-area-inset-bottom, 0px))
+               max(12px, env(safe-area-inset-left, 0px));
+      background-color: var(--desk);
+      background-image:
+        radial-gradient(rgba(20, 20, 20, 0.085) 1.1px, transparent 1.1px);
+      background-size: 12px 12px;
+      font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      overflow-wrap: break-word;
+    }
+
+    /* Sleek Single-Plane Arcade Frame */
+    .cabinet {
+      width: 100%;
+      max-width: 500px;
+      min-inline-size: 0;
+      background-color: var(--ink);
+      border: 2px solid var(--ink);
+      container: cabinet / inline-size;
+    }
+
+    /* Classic Thin Dark Top Bar + Cream Zine Progress & Stats Grid */
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background-color: var(--ink);
+      color: var(--paper);
+      padding: 8px 12px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-inline-size: 0;
+    }
+
+    .brand-pip {
+      width: 8px;
+      height: 8px;
+      background-color: var(--gold);
+      flex: 0 0 8px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .brand-pip.live {
+        animation: gentle-pulse 1.5s ease-in-out infinite;
+      }
+    }
+
+    @keyframes gentle-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .brand-title {
+      font-family: "DxLactos", -apple-system, sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.9px;
+      color: var(--paper);
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dash-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+
+    .icon-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: var(--target-size);
+      height: var(--target-size);
+      background-color: #242422;
+      color: var(--paper);
+      border: 1.5px solid #4d4a41;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      background-color: var(--gold);
+      border-color: var(--gold);
+      color: var(--ink);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .icon-btn:focus-visible,
+    .btn:focus-visible,
+    .pad-btn:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    /* Warm Cream Progress Strip (original zine look!) */
+    .route {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 13px;
+      padding: 9px 12px;
+      background-color: var(--paper-dark);
+      border-bottom: 2px solid var(--ink);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: var(--ink);
+      text-transform: uppercase;
+    }
+
+    .route-track {
+      position: relative;
+      height: 11px;
+      background-color: var(--paper);
+      border: 2px solid var(--ink);
+      overflow: visible;
+    }
+
+    .route-fill {
+      position: absolute;
+      inset: 0;
+      transform-origin: left center;
+      transform: scaleX(0);
+      background: linear-gradient(90deg, var(--gold) 0%, var(--pink) 50%, var(--blue) 100%);
+      transition: transform 0.08s linear;
+    }
+
+    .route-marker {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 15px;
+      height: 15px;
+      transform: translate(-50%, -50%);
+      background-color: var(--paper);
+      border: 2px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--coral);
+      transition: left 0.08s linear;
+    }
+
+    .route-goal {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--ink);
+    }
+
+    /* Crisp Cream 4-Column Stats Grid (original zine look!) */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background-color: var(--paper);
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .metric {
+      padding: 6px 8px;
+      border-right: 1.5px solid var(--ink);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-inline-size: 0;
+    }
+
+    .metric:last-child {
+      border-right: 0;
+    }
+
+    .metric-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+
+    .metric-val {
+      font-family: "DxLactos", -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.22;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.3px;
+    }
+
+    .shields {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-top: 2px;
+    }
+
+    .shield-icon {
+      width: 14px;
+      height: 14px;
+      color: var(--coral);
+      transition: opacity 0.18s ease;
+    }
+
+    .shield-icon.lost {
+      color: #c8bfa8;
+      opacity: 0.6;
+    }
+
+    .reply-line {
+      margin: 10px 0 0;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #4a4438;
+    }
+
+    .reply-line a {
+      color: var(--blue);
+      font-weight: 700;
+      text-decoration: none;
+      border-bottom: 1.5px solid var(--blue);
+    }
+
+    /* Full-Bleed Live Track Viewport */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 5 / 4.75;
+      background-color: var(--paper);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Countdown Pill (3 - 2 - 1 - GO!) */
+    .countdown {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .countdown[hidden] {
+      display: none;
+    }
+
+    .countdown-num {
+      background-color: var(--gold);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      box-shadow: 5px 5px 0 var(--ink);
+      padding: 12px 26px;
+      font-family: "DxLactos", -apple-system, sans-serif;
+      font-size: 46px;
+      line-height: 1;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    /* Boost Meter Floating Pill (shows during gameplay when boosting) */
+    .boost-pill {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--gold);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      box-shadow: 2px 2px 0 var(--ink);
+      padding: 3px 10px;
+      font-family: "DxLactos", -apple-system, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    .boost-pill[hidden] {
+      display: none;
+    }
+
+    /* Airy Frosted Overlays — road stays visible around them! */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: linear-gradient(180deg, rgba(20, 20, 20, 0.34) 0%, rgba(20, 20, 20, 0.56) 100%);
+      backdrop-filter: blur(2.5px);
+      -webkit-backdrop-filter: blur(2.5px);
+      opacity: 1;
+      transition: opacity 0.18s ease;
+    }
+
+    .overlay[hidden] {
+      display: none;
+      opacity: 0;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 376px;
+      max-height: 100%;
+      overflow-y: auto;
+      background-color: var(--paper);
+      border: 2.5px solid var(--ink);
+      box-shadow: 6px 6px 0 var(--ink);
+      padding: 16px 18px 15px;
+      text-align: center;
+    }
+
+    .card-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background-color: var(--ink);
+      color: var(--gold);
+      padding: 3px 9px;
+      margin-bottom: 10px;
+      font-family: "DxLactos", -apple-system, sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.9px;
+      text-transform: uppercase;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      text-align: left;
+    }
+
+    .stamp-thumb {
+      width: 66px;
+      height: 88px;
+      flex: 0 0 66px;
+      object-fit: cover;
+      background-color: var(--paper);
+      display: block;
+    }
+
+    .hello-img {
+      display: block;
+      width: 148px;
+      max-width: 100%;
+      height: auto;
+      margin: 0 0 4px;
+    }
+
+    h1, h2 {
+      margin: 0 0 4px;
+      font-family: "DxLactos", -apple-system, sans-serif;
+      font-weight: 400;
+      line-height: 1.05;
+      letter-spacing: 0.2px;
+      text-transform: uppercase;
+      text-wrap: balance;
+    }
+
+    h1 {
+      font-size: clamp(19px, 4.8cqi, 23px);
+    }
+
+    h2 {
+      font-size: clamp(20px, 5cqi, 24px);
+    }
+
+    .subtitle-line {
+      font-family: "DxLactos", -apple-system, sans-serif;
+      font-size: 10.5px;
+      color: var(--blue);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .accent {
+      color: var(--coral);
+    }
+
+    .blue {
+      color: var(--blue);
+    }
+
+    p {
+      margin: 0 0 11px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #2c2923;
+      text-wrap: pretty;
+    }
+
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin: 10px 0 13px;
+    }
+
+    .legend-item {
+      background-color: var(--paper-dark);
+      border: 1.5px solid var(--ink);
+      padding: 7px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .legend-svg {
+      width: 24px;
+      height: 24px;
+      display: block;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 8px 0 12px;
+    }
+
+    .result-box {
+      background-color: var(--paper-dark);
+      border: 1.5px solid var(--ink);
+      padding: 7px 4px;
+    }
+
+    .result-box .metric-label {
+      color: var(--muted);
+    }
+
+    .result-box .metric-val {
+      color: var(--ink);
+      font-size: 18px;
+    }
+
+    .note-box {
+      background-color: var(--coral-bright);
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      padding: 9px 11px;
+      margin: 0 0 13px;
+      font-size: 12px;
+      line-height: 1.5;
+      font-weight: 600;
+      color: var(--ink);
+      text-align: left;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-block-size: 44px;
+      padding: 9px 18px;
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      background-color: var(--gold);
+      color: var(--ink);
+      font-family: "DxLactos", -apple-system, sans-serif;
+      font-size: 13.5px;
+      font-weight: 400;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+    }
+
+    .btn:hover {
+      background-color: #ffd54a;
+    }
+
+    .btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .btn.secondary {
+      background-color: var(--paper);
+      color: var(--ink);
+    }
+
+    .btn.secondary:hover {
+      background-color: var(--paper-dark);
+    }
+
+    .btn.coral {
+      background-color: var(--coral);
+      color: #ffffff;
+    }
+
+    .btn.coral:hover {
+      background-color: #cf3d2a;
+    }
+
+    .btn.blue {
+      background-color: var(--blue);
+      color: #ffffff;
+    }
+
+    .btn.blue:hover {
+      background-color: #16478a;
+    }
+
+    .btn.wide {
+      min-inline-size: 185px;
+    }
+
+    .key-hint {
+      margin-top: 9px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+
+    /* Racing Accent Stripe */
+    .stripe {
+      display: grid;
+      grid-template-columns: 34% 24% 28% 14%;
+      height: 5px;
+    }
+
+    .stripe span:nth-child(1) { background-color: var(--gold); }
+    .stripe span:nth-child(2) { background-color: var(--pink); }
+    .stripe span:nth-child(3) { background-color: var(--blue); }
+    .stripe span:nth-child(4) { background-color: var(--coral); }
+
+    /* Tactile Arcade Keycap Controls */
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      background-color: var(--paper-dark);
+      padding: 11px 12px;
+      border-top: 2px solid var(--ink);
+    }
+
+    .pad-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-block-size: 48px;
+      background-color: var(--paper);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      box-shadow: 0 4px 0 var(--ink);
+      border-radius: 5px;
+      font-family: "DxLactos", -apple-system, sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.06s ease, box-shadow 0.06s ease, background-color 0.1s ease;
+      touch-action: manipulation;
+    }
+
+    .pad-btn:active,
+    .pad-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--ink);
+      background-color: var(--gold);
+    }
+
+    .speed-readout {
+      text-align: center;
+      min-inline-size: 72px;
+    }
+
+    .speed-num {
+      font-family: "DxLactos", -apple-system, sans-serif;
+      font-size: 20px;
+      line-height: 1;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speed-unit {
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    /* Clean Footer Bar */
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background-color: var(--ink);
+      color: #c8c2b4;
+      padding: 8px 12px;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+    }
+
+    .footer-bar a {
+      color: var(--paper);
+      text-decoration: none;
+    }
+
+    .footer-bar a:hover {
+      color: var(--gold);
+    }
+
+    .footer-tag {
+      font-family: "DxLactos", -apple-system, sans-serif;
+      font-size: 10px;
+      color: var(--gold);
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .toast {
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--blue);
+      min-height: 15px;
+    }
+
+    @container cabinet (inline-size < 410px) {
+      .metrics {
+        grid-template-columns: 1fr 1fr;
+      }
+      .metric:nth-child(2) {
+        border-right: 0;
+      }
+      .metric:nth-child(1),
+      .metric:nth-child(2) {
+        border-bottom: 1.5px solid var(--ink);
+      }
+      .stage-wrap {
+        aspect-ratio: 4 / 5.1;
+      }
+      .title-row {
+        flex-direction: column;
+        text-align: center;
+        gap: 6px;
+      }
+      .stamp-thumb {
+        width: 56px;
+        height: 75px;
+        flex-basis: 56px;
+      }
+      .hello-img {
+        margin: 0 auto 4px;
+      }
+      .card {
+        padding: 13px 13px 12px;
+      }
+      .pad-label-txt {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="cabinet" aria-label="Special Delivery mini-game">
+    <!-- Restored Light Cream Top Interface -->
+    <header class="hud-top">
+      <div class="brand">
+        <span class="brand-pip" id="brandPip" aria-hidden="true"></span>
+        <span class="brand-title" id="hudModeLabel">Special Delivery</span>
+      </div>
+      <div class="dash-actions">
+        <button type="button" class="icon-btn" id="pauseBtn" aria-label="Pause game" disabled>
+          <svg id="pauseIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="5" width="4.5" height="14" rx="1"/>
+            <rect x="13.5" y="5" width="4.5" height="14" rx="1"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn" id="soundBtn" aria-label="Mute sound effects">
+          <svg id="soundIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            <path d="M18.5 5.5a9 9 0 0 1 0 13"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="route">
+      <span>Start</span>
+      <div class="route-track" role="progressbar" aria-label="Distance to inbox" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+        <div class="route-fill" id="progressFill"></div>
+        <div class="route-marker" id="routeMarker" aria-hidden="true">
+          <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l6 10-6 10-6-10 6-10z"/></svg>
+        </div>
+      </div>
+      <span class="route-goal">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+        Inbox
+      </span>
+    </div>
+
+    <section class="metrics" aria-label="Game stats">
+      <div class="metric">
+        <span class="metric-label">Score</span>
+        <span class="metric-val" id="scoreVal">0</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Stamps</span>
+        <span class="metric-val" id="stampsVal">0</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Best</span>
+        <span class="metric-val" id="bestVal">0</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Shield</span>
+        <span class="shields" id="livesVal" role="img" aria-label="3 shields remaining">
+          <svg class="shield-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6.5c0 5 3.4 9.5 8 10.5 4.6-1 8-5.5 8-10.5V5l-8-3z"/></svg>
+          <svg class="shield-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6.5c0 5 3.4 9.5 8 10.5 4.6-1 8-5.5 8-10.5V5l-8-3z"/></svg>
+          <svg class="shield-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L4 5v6.5c0 5 3.4 9.5 8 10.5 4.6-1 8-5.5 8-10.5V5l-8-3z"/></svg>
+        </span>
+      </div>
+    </section>
+
+    <!-- Full-Bleed Live Track Viewport -->
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="gameCanvas" width="500" height="475" aria-label="Three-lane racing track. Use left and right arrows, swipe, or the lane buttons below to steer."></canvas>
+
+      <!-- Live Boost Pill -->
+      <div class="boost-pill" id="boostPill" hidden>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Turbo Active
+      </div>
+
+      <!-- Countdown Overlay -->
+      <div class="countdown" id="countdown" hidden aria-live="assertive">
+        <div class="countdown-num" id="countdownNum">3</div>
+      </div>
+
+      <!-- TITLE SCREEN -->
+      <div class="overlay" id="titleOverlay">
+        <div class="card">
+          <div class="card-kicker">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            Press Start
+          </div>
+
+          <div class="title-row">
+            <img
+              src="assets/commuter-stamp.jpg"
+              alt="Blue Godzilla commuting stamp"
+              class="stamp-thumb"
+              onerror="this.style.display='none'"
+            />
+            <div>
+              <img src="assets/tokyo-hello.jpg" alt="HELLO" class="hello-img" onerror="this.style.display='none'" />
+              <h1>Special <span class="accent">Delivery</span></h1>
+              <div class="subtitle-line">Deliver Rudraksh's note</div>
+            </div>
+          </div>
+
+          <p>Dodge 404 blocks and cones, grab coins and stamps, and reach the inbox in ~20 seconds.</p>
+
+          <div class="legend" aria-label="Item guide">
+            <div class="legend-item">
+              <svg class="legend-svg" viewBox="0 0 28 28" aria-hidden="true">
+                <circle cx="14" cy="14" r="11" fill="#f9c826" stroke="#141414" stroke-width="2.2"/>
+                <circle cx="14" cy="14" r="6.5" fill="none" stroke="#141414" stroke-width="1.6"/>
+              </svg>
+              Coin +100
+            </div>
+            <div class="legend-item">
+              <svg class="legend-svg" viewBox="0 0 28 28" aria-hidden="true">
+                <rect x="4" y="3" width="20" height="22" fill="#f4eedb" stroke="#141414" stroke-width="2" stroke-dasharray="3 2"/>
+                <rect x="7" y="6" width="14" height="11" fill="#1b56a6" stroke="#141414" stroke-width="1.5"/>
+                <path d="M7 7l7 5 7-5" fill="none" stroke="#f9c826" stroke-width="1.8"/>
+                <rect x="8" y="20" width="12" height="2.2" fill="#141414"/>
+              </svg>
+              Stamp +250
+            </div>
+            <div class="legend-item">
+              <svg class="legend-svg" viewBox="0 0 28 28" aria-hidden="true">
+                <rect x="3" y="8" width="22" height="13" fill="#e64833" stroke="#141414" stroke-width="2"/>
+                <text x="14" y="18" text-anchor="middle" font-family="Courier New,monospace" font-weight="900" font-size="9" fill="#f4eedb">404</text>
+              </svg>
+              Dodge 404
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn coral wide" id="startBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              Start Race
+            </button>
+          </div>
+          <div class="key-hint">Arrows / A D &middot; Swipe &middot; Tap buttons below</div>
+        </div>
+      </div>
+
+      <!-- PAUSED OVERLAY -->
+      <div class="overlay" id="pauseOverlay" hidden>
+        <div class="card">
+          <div class="card-kicker">Paused</div>
+          <h2>Pit <span class="blue">Pause</span></h2>
+          <p>Take a breather — your note isn't going anywhere.</p>
+          <div class="btn-row">
+            <button type="button" class="btn" id="resumeBtn">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              Resume
+            </button>
+            <button type="button" class="btn secondary" id="restartPauseBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              Restart
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- WIN OVERLAY -->
+      <div class="overlay" id="winOverlay" hidden>
+        <div class="card">
+          <div class="card-kicker">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            Delivered
+          </div>
+          <h2>Note <span class="accent">Delivered!</span></h2>
+
+          <div class="result-grid">
+            <div class="result-box">
+              <div class="metric-label">Score</div>
+              <div class="metric-val" id="winScore">0</div>
+            </div>
+            <div class="result-box">
+              <div class="metric-label">Stamps</div>
+              <div class="metric-val" id="winStamps">0</div>
+            </div>
+            <div class="result-box">
+              <div class="metric-label">Time</div>
+              <div class="metric-val" id="winTime">0.0s</div>
+            </div>
+          </div>
+
+          <div class="note-box">
+            Thanks for playing! I'm Rudraksh — a big gaming enthusiast trying to break into the industry. If you (or someone on your team) are looking for someone eager to learn and work under you, I'd love to say hi.
+          </div>
+
+          <div class="btn-row">
+            <a class="btn blue" id="githubBtn" href="https://github.com/RudrakshBairagi" target="_blank" rel="noopener noreferrer">
+              Check GitHub
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><polyline points="8 7 17 7 17 16"/></svg>
+            </a>
+            <button type="button" class="btn" id="turboBtn">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Turbo Replay
+            </button>
+            <button type="button" class="btn secondary" id="copyEmailBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              Copy Email
+            </button>
+          </div>
+          <div class="toast" id="copyToast" role="status" aria-live="polite"></div>
+          <p class="reply-line">Or reply to Rudraksh Bairagi at <a href="mailto:rudrakshbairagi2006@gmail.com">rudrakshbairagi2006@gmail.com</a></p>
+        </div>
+      </div>
+
+      <!-- RETRY OVERLAY -->
+      <div class="overlay" id="overOverlay" hidden>
+        <div class="card">
+          <div class="card-kicker">Pit Stop</div>
+          <h2>Almost <span class="accent">There!</span></h2>
+          <p>Those 404 blocks got sneaky. Give it another spin — the inbox is right ahead.</p>
+          <div class="result-grid">
+            <div class="result-box">
+              <div class="metric-label">Score</div>
+              <div class="metric-val" id="overScore">0</div>
+            </div>
+            <div class="result-box">
+              <div class="metric-label">Stamps</div>
+              <div class="metric-val" id="overStamps">0</div>
+            </div>
+            <div class="result-box">
+              <div class="metric-label">Progress</div>
+              <div class="metric-val" id="overPct">0%</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn coral" id="retryBtn">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+              Try Again
+            </button>
+            <a class="btn secondary" id="overGithubBtn" href="https://github.com/RudrakshBairagi" target="_blank" rel="noopener noreferrer">
+              GitHub
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><polyline points="8 7 17 7 17 16"/></svg>
+            </a>
+          </div>
+          <p class="reply-line">Or email Rudraksh Bairagi at <a href="mailto:rudrakshbairagi2006@gmail.com">rudrakshbairagi2006@gmail.com</a></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Color Stripe -->
+    <div class="stripe" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </div>
+
+    <!-- Tactile Keycap Steering Controls -->
+    <div class="controls" role="group" aria-label="Steering controls">
+      <button type="button" class="pad-btn" id="leftBtn" aria-label="Steer left">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+        <span class="pad-label-txt">Left</span>
+      </button>
+
+      <div class="speed-readout" aria-live="off">
+        <div class="speed-num" id="speedNum">000</div>
+        <div class="speed-unit">KM/H</div>
+      </div>
+
+      <button type="button" class="pad-btn" id="rightBtn" aria-label="Steer right">
+        <span class="pad-label-txt">Right</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+
+    <!-- Minimal Footer -->
+    <footer class="footer-bar">
+      <a href="mailto:rudrakshbairagi2006@gmail.com" id="footerEmail">rudrakshbairagi2006@gmail.com</a>
+      <span class="footer-tag" id="footerTag">Car 01 &middot; 98 GT</span>
+    </footer>
+  </main>
+
+  <script>
+    /* =====================================================================
+       CONFIG — Personal details
+       ===================================================================== */
+    const CONFIG = {
+      senderName: "Rudraksh",
+      githubUrl: "https://github.com/RudrakshBairagi",
+      email: "rudrakshbairagi2006@gmail.com"
+    };
+
+    document.getElementById("githubBtn").href = CONFIG.githubUrl;
+    document.getElementById("overGithubBtn").href = CONFIG.githubUrl;
+    const footerEmail = document.getElementById("footerEmail");
+    footerEmail.href = `mailto:${CONFIG.email}`;
+    footerEmail.textContent = CONFIG.email;
+
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reduceMotion = reducedMotionQuery.matches;
+    reducedMotionQuery.addEventListener("change", (e) => {
+      reduceMotion = e.matches;
+    });
+
+    // DOM References
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const stageWrap = document.getElementById("stageWrap");
+    const brandPip = document.getElementById("brandPip");
+    const hudModeLabel = document.getElementById("hudModeLabel");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const pauseIcon = document.getElementById("pauseIcon");
+    const soundBtn = document.getElementById("soundBtn");
+    const soundIcon = document.getElementById("soundIcon");
+    const progressFill = document.getElementById("progressFill");
+    const progressBar = document.getElementById("progressBar");
+    const routeMarker = document.getElementById("routeMarker");
+    const scoreVal = document.getElementById("scoreVal");
+    const stampsVal = document.getElementById("stampsVal");
+    const bestVal = document.getElementById("bestVal");
+    const livesVal = document.getElementById("livesVal");
+    const speedNum = document.getElementById("speedNum");
+    const footerTag = document.getElementById("footerTag");
+    const boostPill = document.getElementById("boostPill");
+    const countdownEl = document.getElementById("countdown");
+    const countdownNum = document.getElementById("countdownNum");
+    const leftBtn = document.getElementById("leftBtn");
+    const rightBtn = document.getElementById("rightBtn");
+    const titleOverlay = document.getElementById("titleOverlay");
+    const pauseOverlay = document.getElementById("pauseOverlay");
+    const winOverlay = document.getElementById("winOverlay");
+    const overOverlay = document.getElementById("overOverlay");
+    const copyToast = document.getElementById("copyToast");
+
+    // Canvas Geometry
+    const W = 500;
+    const H = 475;
+    const ROAD_LEFT = 76;
+    const ROAD_RIGHT = W - 76;
+    const ROAD_W = ROAD_RIGHT - ROAD_LEFT;
+    const LANE_COUNT = 3;
+    const LANE_W = ROAD_W / LANE_COUNT;
+    const CAR_Y = H - 88;
+    const GOAL_DIST = 1000;
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    // Chiptune Web Audio SFX
+    let audioCtx = null;
+    let muted = false;
+
+    function ensureAudio() {
+      if (muted) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function tone(freq, dur, type = "square", gainVal = 0.055, slideTo = null, delay = 0) {
+      const ac = ensureAudio();
+      if (!ac) return;
+      const now = ac.currentTime + delay;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    const sfx = {
+      beep(high = false) { tone(high ? 880 : 440, high ? 0.16 : 0.09, "square", 0.055); },
+      steer() { tone(240, 0.04, "triangle", 0.05, 320); },
+      coin() {
+        tone(660, 0.06, "square", 0.045, 990, 0);
+        tone(990, 0.08, "triangle", 0.045, 1320, 0.05);
+      },
+      stamp() {
+        tone(523, 0.065, "square", 0.05, null, 0);
+        tone(659, 0.065, "square", 0.05, null, 0.055);
+        tone(784, 0.065, "square", 0.05, null, 0.11);
+        tone(1047, 0.15, "triangle", 0.06, null, 0.165);
+      },
+      boost() { tone(280, 0.22, "sawtooth", 0.045, 920); },
+      bonk() { tone(175, 0.14, "sawtooth", 0.065, 68); },
+      win() {
+        [523, 659, 784, 1047, 784, 1047].forEach((n, i) => {
+          const d = i < 4 ? i * 0.08 : 0.32 + (i - 4) * 0.11;
+          tone(n, i === 5 ? 0.3 : 0.08, "square", 0.055, null, d);
+        });
+      }
+    };
+
+    // State
+    const BEST_KEY = "special_delivery_best_v2";
+    let bestScore = Number(localStorage.getItem(BEST_KEY) || 0) || 0;
+    bestVal.textContent = String(bestScore);
+
+    let state = "title"; // "title" | "countdown" | "playing" | "paused" | "win" | "over"
+    let turboMode = false;
+    let lane = 1;
+    let carX = laneCenter(1);
+    let carTilt = 0;
+    let idleClock = 0;
+    let countdownTimer = 0;
+    let lastCountVal = 4;
+    let score = 0;
+    let stamps = 0;
+    let lives = 3;
+    let dist = 0;
+    let elapsed = 0;
+    let baseSpeed = 335;
+    let boostTimer = 0;
+    let invulnTimer = 0;
+    let shakeTimer = 0;
+    const CURB_SEG = 32;
+    const CURB_PERIOD = CURB_SEG * 4; // 128px full red -> cream -> blue -> cream cycle
+    let roadOffset = 0;
+    let signOffset = 0;
+    let streakOffset = 0;
+    let spawnTimer = 0.45;
+    let entities = [];
+    let particles = [];
+    let skids = [];
+    let popups = [];
+    let confetti = [];
+    let lastTs = 0;
+
+    function laneCenter(idx) {
+      return ROAD_LEFT + LANE_W * idx + LANE_W / 2;
+    }
+
+    function setPauseIcon(paused) {
+      pauseIcon.innerHTML = paused
+        ? '<polygon points="7 4 20 12 7 20 7 4"/>'
+        : '<rect x="6" y="5" width="4.5" height="14" rx="1"/><rect x="13.5" y="5" width="4.5" height="14" rx="1"/>';
+    }
+
+    function setSoundIcon(isMuted) {
+      soundIcon.innerHTML = isMuted
+        ? '<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>'
+        : '<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>';
+    }
+
+    function updateShields() {
+      const icons = livesVal.querySelectorAll(".shield-icon");
+      icons.forEach((el, idx) => el.classList.toggle("lost", idx >= lives));
+      livesVal.setAttribute("aria-label", `${lives} shields remaining`);
+    }
+
+    function resetGame(isTurbo = false) {
+      turboMode = isTurbo;
+      lane = 1;
+      carX = laneCenter(1);
+      carTilt = 0;
+      score = 0;
+      stamps = 0;
+      lives = 3;
+      dist = 0;
+      elapsed = 0;
+      baseSpeed = isTurbo ? 440 : 335;
+      boostTimer = 0;
+      invulnTimer = 0;
+      shakeTimer = 0;
+      spawnTimer = 0.35;
+      entities = [];
+      particles = [];
+      skids = [];
+      popups = [];
+      confetti = [];
+      copyToast.textContent = "";
+      boostPill.hidden = true;
+      hudModeLabel.textContent = isTurbo ? "Turbo Delivery" : "Special Delivery";
+      footerTag.textContent = isTurbo ? "Turbo 01 · 98 GT" : "Car 01 · 98 GT";
+      updateHUD();
+    }
+
+    function updateHUD() {
+      scoreVal.textContent = String(Math.floor(score));
+      stampsVal.textContent = String(stamps);
+      bestVal.textContent = String(bestScore);
+      updateShields();
+      const frac = Math.min(1, dist / GOAL_DIST);
+      const pct = Math.round(frac * 100);
+      progressFill.style.transform = `scaleX(${frac})`;
+      routeMarker.style.left = `${pct}%`;
+      progressBar.setAttribute("aria-valuenow", String(pct));
+
+      if (state === "playing") {
+        const kmh = Math.round(((boostTimer > 0 ? baseSpeed * 1.48 : baseSpeed) / 335) * 142 + frac * 34);
+        speedNum.textContent = String(kmh).padStart(3, "0");
+      } else if (state === "countdown") {
+        speedNum.textContent = "024";
+      } else if (state === "win") {
+        speedNum.textContent = "FIN";
+      } else {
+        speedNum.textContent = "000";
+      }
+
+      boostPill.hidden = !(state === "playing" && boostTimer > 0);
+    }
+
+    function setOverlay(which) {
+      titleOverlay.hidden = which !== "title";
+      pauseOverlay.hidden = which !== "pause";
+      winOverlay.hidden = which !== "win";
+      overOverlay.hidden = which !== "over";
+      pauseBtn.disabled = !(which === null || which === "pause");
+      setPauseIcon(which === "pause");
+      pauseBtn.setAttribute("aria-label", which === "pause" ? "Resume game" : "Pause game");
+      brandPip.classList.toggle("live", which === null);
+    }
+
+    function startGame(isTurbo = false) {
+      resetGame(isTurbo);
+      setOverlay(null);
+      if (reduceMotion) {
+        state = "playing";
+        countdownEl.hidden = true;
+        sfx.beep(true);
+      } else {
+        state = "countdown";
+        countdownTimer = 1.65;
+        lastCountVal = 4;
+        countdownEl.hidden = false;
+      }
+      lastTs = performance.now();
+    }
+
+    function togglePause() {
+      if (state === "playing") {
+        state = "paused";
+        setOverlay("pause");
+        updateHUD();
+      } else if (state === "paused") {
+        state = "playing";
+        setOverlay(null);
+        lastTs = performance.now();
+        updateHUD();
+      }
+    }
+
+    function steer(dir) {
+      if (state !== "playing") return;
+      const next = Math.max(0, Math.min(LANE_COUNT - 1, lane + dir));
+      if (next !== lane) {
+        lane = next;
+        carTilt = dir * 0.25;
+        sfx.steer();
+        if (!reduceMotion) {
+          skids.push({ x: carX - 13, y: CAR_Y + 24, life: 0.48, age: 0 });
+          skids.push({ x: carX + 13, y: CAR_Y + 24, life: 0.48, age: 0 });
+        }
+        spawnBurst(carX, CAR_Y + 28, "#f4eedb", 4, 65);
+      }
+    }
+
+    function spawnBurst(x, y, color, count, speed = 130) {
+      if (reduceMotion) return;
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.45;
+        const spd = speed * (0.45 + Math.random() * 0.7);
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: 3 + Math.random() * 3.5,
+          color,
+          life: 0.38 + Math.random() * 0.2,
+          age: 0
+        });
+      }
+    }
+
+    function spawnPopup(x, y, text, color) {
+      popups.push({ x, y, text, color, age: 0, life: 0.65 });
+    }
+
+    function spawnConfetti() {
+      if (reduceMotion) return;
+      const colors = ["#f9c826", "#e83e7c", "#1b56a6", "#e64833", "#f4eedb"];
+      for (let i = 0; i < 65; i++) {
+        confetti.push({
+          x: Math.random() * W,
+          y: -15 - Math.random() * 140,
+          vx: (Math.random() - 0.5) * 90,
+          vy: 110 + Math.random() * 160,
+          w: 6 + Math.random() * 6,
+          h: 4 + Math.random() * 5,
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() - 0.5) * 7,
+          color: colors[i % colors.length]
+        });
+      }
+    }
+
+    function spawnRow() {
+      if (dist > GOAL_DIST - 92) return;
+      const lanes = [0, 1, 2];
+      for (let i = lanes.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [lanes[i], lanes[j]] = [lanes[j], lanes[i]];
+      }
+      const obstacleCount = Math.random() < (turboMode ? 0.56 : 0.42) ? 2 : 1;
+      for (let i = 0; i < obstacleCount; i++) {
+        entities.push({ lane: lanes[i], y: -55, type: Math.random() < 0.5 ? "cone" : "bug", hit: false });
+      }
+      const safeLane = lanes[obstacleCount];
+      const r = Math.random();
+      if (r < 0.34) {
+        entities.push({ lane: safeLane, y: -55, type: "stamp", hit: false });
+      } else if (r < 0.80) {
+        entities.push({ lane: safeLane, y: -55, type: "coin", hit: false });
+      } else if (r < 0.95 && boostTimer <= 0) {
+        entities.push({ lane: safeLane, y: -55, type: "boost", hit: false });
+      }
+    }
+
+    function finishWin() {
+      state = "win";
+      score += 500 + lives * 150;
+      if (score > bestScore) {
+        bestScore = Math.floor(score);
+        localStorage.setItem(BEST_KEY, String(bestScore));
+      }
+      document.getElementById("winScore").textContent = String(Math.floor(score));
+      document.getElementById("winStamps").textContent = String(stamps);
+      document.getElementById("winTime").textContent = `${elapsed.toFixed(1)}s`;
+      spawnConfetti();
+      sfx.win();
+      setOverlay("win");
+      updateHUD();
+    }
+
+    function finishOver() {
+      state = "over";
+      if (score > bestScore) {
+        bestScore = Math.floor(score);
+        localStorage.setItem(BEST_KEY, String(bestScore));
+      }
+      document.getElementById("overScore").textContent = String(Math.floor(score));
+      document.getElementById("overStamps").textContent = String(stamps);
+      document.getElementById("overPct").textContent = `${Math.min(99, Math.round((dist / GOAL_DIST) * 100))}%`;
+      setOverlay("over");
+      updateHUD();
+    }
+
+    function update(dt) {
+      if (state === "win") {
+        confetti.forEach((c) => {
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+          c.rot += c.vrot * dt;
+          if (c.y > H + 20) {
+            c.y = -20;
+            c.x = Math.random() * W;
+          }
+        });
+        return;
+      }
+
+      if (state === "title") {
+        if (!reduceMotion) {
+          idleClock += dt;
+          roadOffset = (roadOffset + 150 * dt) % CURB_PERIOD;
+          signOffset = (signOffset + 150 * dt) % 260;
+          carX = laneCenter(1) + Math.sin(idleClock * 1.15) * 42;
+          carTilt = Math.cos(idleClock * 1.15) * 0.08;
+        }
+        return;
+      }
+
+      if (state === "countdown") {
+        roadOffset = (roadOffset + 220 * dt) % CURB_PERIOD;
+        signOffset = (signOffset + 220 * dt) % 260;
+        countdownTimer -= dt;
+        const step = Math.ceil(countdownTimer / 0.45);
+        if (step !== lastCountVal && step >= 0) {
+          lastCountVal = step;
+          if (step > 1) {
+            countdownNum.textContent = String(step - 1);
+            sfx.beep(false);
+          } else if (step === 1) {
+            countdownNum.textContent = "GO";
+            sfx.beep(true);
+          }
+        }
+        if (countdownTimer <= 0) {
+          countdownEl.hidden = true;
+          state = "playing";
+        }
+        updateHUD();
+        return;
+      }
+
+      if (state !== "playing") return;
+
+      elapsed += dt;
+      if (boostTimer > 0) boostTimer = Math.max(0, boostTimer - dt);
+      if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+      if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+
+      const speedRamp = 1 + (dist / GOAL_DIST) * 0.28;
+      const curSpeed = baseSpeed * speedRamp * (boostTimer > 0 ? 1.48 : 1);
+      roadOffset = (roadOffset + curSpeed * dt) % CURB_PERIOD;
+      signOffset = (signOffset + curSpeed * dt) % 260;
+      streakOffset = (streakOffset + curSpeed * 1.9 * dt) % (H + 90);
+
+      const metersPerSec = curSpeed * 0.15;
+      dist = Math.min(GOAL_DIST, dist + metersPerSec * dt);
+      score += metersPerSec * 1.2 * dt;
+
+      const targetX = laneCenter(lane);
+      carX += (targetX - carX) * Math.min(1, dt * 17);
+      carTilt *= Math.pow(0.05, dt);
+
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnRow();
+        spawnTimer = Math.max(0.48, (turboMode ? 0.64 : 0.84) - (dist / GOAL_DIST) * 0.18);
+      }
+
+      // Entities & Collisions
+      for (let i = entities.length - 1; i >= 0; i--) {
+        const e = entities[i];
+        e.y += curSpeed * dt;
+        const ex = laneCenter(e.lane);
+        if (!e.hit && Math.abs(e.y - CAR_Y) < 40 && Math.abs(ex - carX) < 35) {
+          if (e.type === "coin") {
+            e.hit = true;
+            score += 100;
+            sfx.coin();
+            spawnBurst(ex, e.y, "#f9c826", 10, 145);
+            spawnPopup(ex, e.y - 16, "+100", "#f9c826");
+          } else if (e.type === "stamp") {
+            e.hit = true;
+            stamps += 1;
+            score += 250;
+            sfx.stamp();
+            spawnBurst(ex, e.y, "#e83e7c", 14, 175);
+            spawnPopup(ex, e.y - 18, "STAMP +250", "#f4eedb");
+          } else if (e.type === "boost") {
+            e.hit = true;
+            boostTimer = 2.0;
+            score += 75;
+            sfx.boost();
+            spawnBurst(ex, e.y, "#f9c826", 12, 185);
+            spawnPopup(ex, e.y - 18, "TURBO", "#f9c826");
+          } else if (invulnTimer <= 0) {
+            e.hit = true;
+            lives -= 1;
+            invulnTimer = 1.25;
+            shakeTimer = reduceMotion ? 0 : 0.22;
+            boostTimer = 0;
+            sfx.bonk();
+            spawnBurst(ex, e.y, "#e64833", 12, 155);
+            spawnPopup(ex, e.y - 18, "BONK", "#f26d5b");
+            if (lives <= 0) {
+              updateHUD();
+              finishOver();
+              return;
+            }
+          }
+        }
+        if (e.y > H + 70 || (e.hit && (e.type === "coin" || e.type === "stamp" || e.type === "boost"))) {
+          entities.splice(i, 1);
+        }
+      }
+
+      // Tire skid marks
+      for (let i = skids.length - 1; i >= 0; i--) {
+        skids[i].age += dt;
+        skids[i].y += curSpeed * dt * 0.72;
+        if (skids[i].age >= skids[i].life) skids.splice(i, 1);
+      }
+
+      // Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.age += dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.age >= p.life) particles.splice(i, 1);
+      }
+
+      // Popups
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const pop = popups[i];
+        pop.age += dt;
+        pop.y -= 50 * dt;
+        if (pop.age >= pop.life) popups.splice(i, 1);
+      }
+
+      updateHUD();
+      if (dist >= GOAL_DIST) finishWin();
+    }
+
+    function drawRoad() {
+      // Warm cream editorial shoulders
+      ctx.fillStyle = "#ebe3cc";
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle grass/shoulder strips
+      ctx.fillStyle = "#dcd3b8";
+      ctx.fillRect(0, 0, 14, H);
+      ctx.fillRect(W - 14, 0, 14, H);
+
+      // Scrolling roadside markers (loop well past H so nothing pops early)
+      for (let y = -260 + signOffset; y < H + 260; y += 260) {
+        drawMarkerPost(38, y + 60, "#1b56a6");
+        drawMarkerPost(W - 38, y + 175, "#e83e7c");
+
+        // Tiny distance milestone plaque on left edge
+        if (state === "playing") {
+          const milestone = Math.min(GOAL_DIST, Math.max(100, Math.ceil(dist / 100) * 100));
+          ctx.fillStyle = "#f4eedb";
+          ctx.strokeStyle = "#141414";
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(16, y + 135, 38, 18);
+          ctx.strokeRect(16, y + 135, 38, 18);
+          ctx.fillStyle = "#141414";
+          ctx.font = "bold 9px 'Courier New', monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(`${milestone}M`, 35, y + 147);
+        }
+      }
+
+      // GT Rumble Curbs — seamless 128px cycle (red -> cream -> blue -> cream)
+      // Fixed integer indexing prevents any modulo inversion or floating-point flicker!
+      const curbColors = ["#e64833", "#f4eedb", "#1b56a6", "#f4eedb"];
+      for (let yBase = -CURB_PERIOD + roadOffset; yBase < H + CURB_PERIOD; yBase += CURB_PERIOD) {
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = curbColors[i];
+          const cy = yBase + i * CURB_SEG;
+          ctx.fillRect(ROAD_LEFT - 12, cy, 12, CURB_SEG + 0.5);
+          ctx.fillRect(ROAD_RIGHT, cy, 12, CURB_SEG + 0.5);
+        }
+      }
+
+      // Asphalt surface with subtle lane shading
+      ctx.fillStyle = "#26282e";
+      ctx.fillRect(ROAD_LEFT, 0, ROAD_W, H);
+      ctx.fillStyle = "#2c2f36";
+      ctx.fillRect(ROAD_LEFT + LANE_W, 0, LANE_W, H);
+
+      // Curb ink borders
+      ctx.fillStyle = "#141414";
+      ctx.fillRect(ROAD_LEFT - 14, 0, 2, H);
+      ctx.fillRect(ROAD_LEFT - 2, 0, 2, H);
+      ctx.fillRect(ROAD_RIGHT, 0, 2, H);
+      ctx.fillRect(ROAD_RIGHT + 12, 0, 2, H);
+
+      // Lane dashes (64px divides 128px evenly for seamless wrap)
+      const dashOffset = roadOffset % 64;
+      ctx.fillStyle = "rgba(244, 238, 219, 0.72)";
+      for (let l = 1; l < LANE_COUNT; l++) {
+        const lx = ROAD_LEFT + LANE_W * l - 2.5;
+        for (let y = -64 + dashOffset; y < H + 64; y += 64) {
+          ctx.fillRect(lx, y, 5, 30);
+        }
+      }
+
+      // Subtle tire skid marks
+      skids.forEach((s) => {
+        ctx.globalAlpha = Math.max(0, (1 - s.age / s.life) * 0.35);
+        ctx.fillStyle = "#111";
+        ctx.fillRect(s.x - 2, s.y, 4, 18);
+      });
+      ctx.globalAlpha = 1;
+
+      // Turbo streaks (own smooth offset so they never jump when roadOffset wraps)
+      if (boostTimer > 0 && !reduceMotion) {
+        ctx.fillStyle = "rgba(249, 200, 38, 0.45)";
+        const span = H + 90;
+        for (let i = 0; i < 6; i++) {
+          const sx = ROAD_LEFT + 16 + ((i * 59) % (ROAD_W - 32));
+          const sy = ((streakOffset + i * 94) % span) - 90;
+          ctx.fillRect(sx, sy, 3, 54);
+        }
+      }
+
+      // Checkered INBOX finish banner
+      if (dist > GOAL_DIST - 72) {
+        const fy = CAR_Y - (GOAL_DIST - dist) / 0.15;
+        if (fy > -55 && fy < H + 55) {
+          const sq = 16;
+          for (let r = 0; r < 2; r++) {
+            for (let c = 0; c < Math.ceil(ROAD_W / sq); c++) {
+              ctx.fillStyle = (r + c) % 2 === 0 ? "#f4eedb" : "#141414";
+              ctx.fillRect(ROAD_LEFT + c * sq, fy - sq + r * sq, sq, sq);
+            }
+          }
+          ctx.fillStyle = "#e64833";
+          ctx.fillRect(ROAD_LEFT + 72, fy - 42, ROAD_W - 144, 22);
+          ctx.strokeStyle = "#141414";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(ROAD_LEFT + 72, fy - 42, ROAD_W - 144, 22);
+          ctx.fillStyle = "#f4eedb";
+          ctx.font = "bold 11px 'Montserrat', Arial, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("INBOX FINISH", W / 2, fy - 27);
+        }
+      }
+    }
+
+    function drawMarkerPost(x, y, accent) {
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.14)";
+      ctx.beginPath();
+      ctx.ellipse(x + 3, y + 6, 12, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#f4eedb";
+      ctx.strokeStyle = "#141414";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCar(x, y, tilt) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tilt);
+
+      // Headlight beam cones (subtle retro glow!)
+      const beam = ctx.createLinearGradient(0, -34, 0, -108);
+      beam.addColorStop(0, "rgba(249, 200, 38, 0.24)");
+      beam.addColorStop(1, "rgba(249, 200, 38, 0)");
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(-16, -34);
+      ctx.lineTo(-32, -108);
+      ctx.lineTo(0, -108);
+      ctx.lineTo(-7, -34);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(7, -34);
+      ctx.lineTo(0, -108);
+      ctx.lineTo(32, -108);
+      ctx.lineTo(16, -34);
+      ctx.fill();
+
+      if (invulnTimer > 0 && Math.floor(invulnTimer * 4) % 2 === 0) {
+        ctx.globalAlpha = 0.52;
+      }
+
+      // Shadow
+      ctx.fillStyle = "rgba(0,0,0,0.34)";
+      ctx.beginPath();
+      ctx.roundRect(-19, -28, 42, 66, 7);
+      ctx.fill();
+
+      // Tires
+      ctx.fillStyle = "#141414";
+      ctx.fillRect(-23, -23, 7, 14);
+      ctx.fillRect(16, -23, 7, 14);
+      ctx.fillRect(-23, 12, 7, 15);
+      ctx.fillRect(16, 12, 7, 15);
+
+      // Body (#01 GT Coupe)
+      ctx.fillStyle = "#faf6ea";
+      ctx.strokeStyle = "#141414";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(-20, -33, 40, 66, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      // Livery stripes
+      ctx.fillStyle = "#e64833";
+      ctx.fillRect(-13, -31, 8, 62);
+      ctx.fillStyle = "#1b56a6";
+      ctx.fillRect(5, -31, 8, 62);
+
+      // Windshield / Cabin
+      ctx.fillStyle = "#1b2838";
+      ctx.strokeStyle = "#141414";
+      ctx.lineWidth = 2;
+      ctx.fillRect(-13, -13, 26, 26);
+      ctx.strokeRect(-13, -13, 26, 26);
+
+      // Roof plate
+      ctx.fillStyle = "#faf6ea";
+      ctx.fillRect(-9, -6, 18, 13);
+      ctx.fillStyle = "#141414";
+      ctx.font = "900 9.5px 'Montserrat', Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("01", 0, 4.5);
+
+      // Headlights
+      ctx.fillStyle = "#f9c826";
+      ctx.fillRect(-16, -33, 9, 4);
+      ctx.fillRect(7, -33, 9, 4);
+
+      // Rear GT Wing
+      ctx.fillStyle = "#1b56a6";
+      ctx.strokeStyle = "#141414";
+      ctx.lineWidth = 2;
+      ctx.fillRect(-23, 24, 46, 8);
+      ctx.strokeRect(-23, 24, 46, 8);
+
+      // Boost flame
+      if (boostTimer > 0 && !reduceMotion) {
+        ctx.fillStyle = "#f9c826";
+        ctx.beginPath();
+        ctx.moveTo(-10, 33);
+        ctx.lineTo(-4, 52 + Math.random() * 10);
+        ctx.lineTo(2, 33);
+        ctx.fill();
+        ctx.fillStyle = "#e83e7c";
+        ctx.beginPath();
+        ctx.moveTo(2, 33);
+        ctx.lineTo(8, 47 + Math.random() * 9);
+        ctx.lineTo(12, 33);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawEntity(e) {
+      const x = laneCenter(e.lane);
+      const y = e.y;
+      ctx.save();
+      ctx.translate(x, y);
+
+      if (e.type === "cone") {
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.fillRect(-16, 9, 32, 9);
+        ctx.fillStyle = "#e64833";
+        ctx.strokeStyle = "#141414";
+        ctx.lineWidth = 2;
+        ctx.fillRect(-17, 3, 34, 9);
+        ctx.strokeRect(-17, 3, 34, 9);
+        ctx.beginPath();
+        ctx.moveTo(-13, 3);
+        ctx.lineTo(0, -23);
+        ctx.lineTo(13, 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#f4eedb";
+        ctx.beginPath();
+        ctx.moveTo(-7, -7);
+        ctx.lineTo(-3.5, -13);
+        ctx.lineTo(3.5, -13);
+        ctx.lineTo(7, -7);
+        ctx.closePath();
+        ctx.fill();
+      } else if (e.type === "bug") {
+        ctx.fillStyle = "#141414";
+        ctx.fillRect(-25, -15, 54, 34);
+        ctx.fillStyle = "#e64833";
+        ctx.strokeStyle = "#141414";
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(-29, -19, 54, 34);
+        ctx.strokeRect(-29, -19, 54, 34);
+        ctx.fillStyle = "#f4eedb";
+        ctx.font = "bold 14px 'Courier New', monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("404", -2, 3);
+        ctx.fillStyle = "#141414";
+        ctx.font = "bold 7px 'Courier New', monospace";
+        ctx.fillText("ERROR", -2, -9);
+      } else if (e.type === "coin") {
+        const pulse = reduceMotion ? 1 : 1 + Math.sin(performance.now() * 0.008) * 0.08;
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = "rgba(0,0,0,0.26)";
+        ctx.beginPath();
+        ctx.arc(2, 3, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f9c826";
+        ctx.strokeStyle = "#141414";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "#141414";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (e.type === "stamp") {
+        ctx.fillStyle = "#f4eedb";
+        ctx.strokeStyle = "#141414";
+        ctx.lineWidth = 2;
+        ctx.fillRect(-20, -22, 40, 44);
+        ctx.setLineDash([4, 3]);
+        ctx.strokeRect(-20, -22, 40, 44);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#1b56a6";
+        ctx.fillRect(-15, -17, 30, 24);
+        ctx.strokeRect(-15, -17, 30, 24);
+        ctx.fillStyle = "#f9c826";
+        ctx.fillRect(-10, -10, 20, 12);
+        ctx.strokeStyle = "#141414";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-10, -10, 20, 12);
+        ctx.beginPath();
+        ctx.moveTo(-10, -10);
+        ctx.lineTo(0, -3);
+        ctx.lineTo(10, -10);
+        ctx.stroke();
+        ctx.fillStyle = "#141414";
+        ctx.fillRect(-11, 13, 22, 4);
+      } else if (e.type === "boost") {
+        ctx.fillStyle = "rgba(249, 200, 38, 0.24)";
+        ctx.fillRect(-24, -22, 48, 44);
+        ctx.strokeStyle = "#f9c826";
+        ctx.lineWidth = 5;
+        [-9, 4, 17].forEach((cy) => {
+          ctx.beginPath();
+          ctx.moveTo(-15, cy);
+          ctx.lineTo(0, cy - 10);
+          ctx.lineTo(15, cy);
+          ctx.stroke();
+        });
+      }
+
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.save();
+      if (shakeTimer > 0 && !reduceMotion) {
+        const mag = shakeTimer * 22;
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+      drawRoad();
+      entities.forEach((e) => {
+        if (!e.hit || e.type === "cone" || e.type === "bug") drawEntity(e);
+      });
+      drawCar(carX, CAR_Y, carTilt);
+      particles.forEach((p) => {
+        ctx.globalAlpha = Math.max(0, 1 - p.age / p.life);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      });
+      ctx.globalAlpha = 1;
+      popups.forEach((pop) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - pop.age / pop.life);
+        ctx.font = "bold 13px 'Montserrat', Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#141414";
+        ctx.strokeText(pop.text, pop.x, pop.y);
+        ctx.fillStyle = pop.color;
+        ctx.fillText(pop.text, pop.x, pop.y);
+        ctx.restore();
+      });
+      if (state === "win") {
+        confetti.forEach((c) => {
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.rotate(c.rot);
+          ctx.fillStyle = c.color;
+          ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+          ctx.restore();
+        });
+      }
+      ctx.restore();
+    }
+
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    // Events
+    document.getElementById("startBtn").addEventListener("click", () => startGame(false));
+    document.getElementById("turboBtn").addEventListener("click", () => startGame(true));
+    document.getElementById("retryBtn").addEventListener("click", () => startGame(turboMode));
+    document.getElementById("resumeBtn").addEventListener("click", togglePause);
+    document.getElementById("restartPauseBtn").addEventListener("click", () => startGame(turboMode));
+    pauseBtn.addEventListener("click", togglePause);
+
+    soundBtn.addEventListener("click", () => {
+      muted = !muted;
+      setSoundIcon(muted);
+      soundBtn.setAttribute("aria-label", muted ? "Unmute sound effects" : "Mute sound effects");
+    });
+
+    document.getElementById("copyEmailBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(CONFIG.email);
+        copyToast.textContent = `Copied ${CONFIG.email}`;
+      } catch {
+        copyToast.textContent = CONFIG.email;
+      }
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        steer(-1);
+        leftBtn.classList.add("pressed");
+        setTimeout(() => leftBtn.classList.remove("pressed"), 110);
+      } else if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        steer(1);
+        rightBtn.classList.add("pressed");
+        setTimeout(() => rightBtn.classList.remove("pressed"), 110);
+      } else if (e.key.toLowerCase() === "p" || e.key === "Escape") {
+        if (state === "playing" || state === "paused") togglePause();
+      } else if (e.key.toLowerCase() === "m") {
+        soundBtn.click();
+      } else if (e.key === " " || e.key === "Enter") {
+        if (state === "title") {
+          e.preventDefault();
+          startGame(false);
+        } else if (state === "over") {
+          e.preventDefault();
+          startGame(turboMode);
+        }
+      }
+    });
+
+    leftBtn.addEventListener("click", () => steer(-1));
+    rightBtn.addEventListener("click", () => steer(1));
+
+    let touchStartX = null;
+    stageWrap.addEventListener("pointerdown", (e) => {
+      if (state !== "playing") return;
+      touchStartX = e.clientX;
+    });
+    stageWrap.addEventListener("pointerup", (e) => {
+      if (state !== "playing" || touchStartX === null) return;
+      const dx = e.clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(dx) > 24) steer(dx < 0 ? -1 : 1);
+      else {
+        const rect = stageWrap.getBoundingClientRect();
+        steer(e.clientX < rect.left + rect.width / 2 ? -1 : 1);
+      }
+    });
+
+    setOverlay("title");
+    updateHUD();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
